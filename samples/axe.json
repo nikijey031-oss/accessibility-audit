@@ -1,0 +1,11 @@
+{
+  "sample": "Simulated fixture, not a website scan",
+  "violations": [
+    {
+      "id": "button-name",
+      "impact": "critical",
+      "help": "Buttons must have discernible text",
+      "nodes": [{"target": ["#cart"], "html": "<button id=\"cart\"></button>"}]
+    }
+  ]
+}

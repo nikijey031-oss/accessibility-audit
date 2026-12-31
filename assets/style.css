@@ -1,0 +1,93 @@
+.stApp {
+    background-color: #0B1120;
+    color: #F8FAFC;
+}
+
+[data-testid="stSidebar"] {
+    background-color: #111827;
+    border-right: 1px solid #334155;
+}
+
+h1 {
+    color: #F8FAFC !important;
+    font-weight: 800 !important;
+    letter-spacing: -1px;
+}
+
+h2, h3 {
+    color: #E2E8F0 !important;
+}
+
+[data-testid="stMetric"] {
+    background-color: #162033;
+    border: 1px solid #334155;
+    border-radius: 15px;
+    padding: 20px;
+    transition: 0.3s ease;
+}
+
+[data-testid="stMetric"]:hover {
+    border-color: #818CF8;
+    transform: translateY(-3px);
+}
+
+[data-testid="stMetricValue"] {
+    color: #A5B4FC;
+    font-weight: 700;
+}
+
+.stButton > button {
+    background: linear-gradient(
+        135deg,
+        #4F46E5,
+        #6D28D9
+    );
+
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    font-weight: 600;
+    transition: 0.3s ease;
+}
+
+.stButton > button:hover {
+    background: #4338CA;
+    color: white;
+}
+
+[data-testid="stExpander"] {
+    background-color: #162033;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    margin-bottom: 10px;
+}
+
+[data-testid="stDownloadButton"] button {
+    background-color: #047857;
+    color: white;
+    border-radius: 12px;
+    padding: 12px;
+}
+
+hr {
+    border-color: #334155;
+}
+
+button:focus-visible {
+    outline: 3px solid #FDE047;
+    outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        transform: none !important;
+    }
+}
+.block-container{max-width:1190px;padding-top:3.5rem}
+.brand{display:flex;align-items:center;gap:10px;font-size:1.55rem;font-weight:800;letter-spacing:-.04em}
+.mark{background:linear-gradient(130deg,#164ed2,#6733c1);color:white;padding:4px 12px;border-radius:11px}
+.eyebrow{color:#b5c4ff;font-weight:700;letter-spacing:.13em;font-size:.8rem}
+:focus-visible{outline:3px solid #fde047!important;outline-offset:3px}
+[data-testid="stCaptionContainer"]{color:#c6d0e1}
