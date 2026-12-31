@@ -1,18 +1,12 @@
 # Accessibility Audit
-Autonomous AI Accessibility Auditor | Streamlit dashboard for the Day 1 workflow contract
 
-The Streamlit dashboard and Member 1's LangGraph workflow now run from one folder. No credentials or installed environments are included.
+Accessibility Audit finds accessibility issues in a web page, explains how they affect users, and proposes HTML and CSS repairs. It runs the same axe-core scanner before and after each repair so you can see which issues were resolved, which remain, and whether the change introduced new ones.
 
-## Optional AI configuration
+Built for the **Multi-Agent Orchestration** track of the Zyrelyx Global AI Hackathon. The app uses Python, Streamlit, Playwright, axe-core, LangGraph, and the Gemini API.
 
-1. In the extracted folder next to app.py, copy .env.example to .env if no .env exists. In PowerShell use `if (!(Test-Path .env)) { Copy-Item .env.example .env }`.
-2. Edit .env in VS Code. Supply your own private GEMINI_API_KEY and select a GEMINI_MODEL available to your project. Keep the key out of chat, Git and screenshots. Restart after changing settings.
-3. Choose Upload HTML or Website URL and select Scan page, or select Try a sample for a local demonstration. Then select Run AI review. The first button uses a browser locally. AI review sends goal and rule metadata to Gemini. Repair and verify sends HTML and violation details to Gemini. Use only non-sensitive authorized pages. Each candidate gets a new local scan. Up to two additional attempts are allowed. Use zero retries to limit calls.
-4. Review Agent activity, Comparison and Downloads. The report compares failed rule IDs and shows affected node counts. The best candidate is chosen among attempts by fewest new rules then fewest node entries. It can still have regressions. Review changes and any missing resources before opening or deploying a downloaded file.
+## Run locally
 
-## Start on Windows
-Extract the entire ZIP first. Double-click Start-AccessAI.cmd to install dependencies and start the app from its own folder, or use the commands below. Do not run the app from inside the ZIP.
-Open the extracted AccessAI directory in VS Code. Use Python 3.12. If you already have a working venv, skip the first line.
+Extract the ZIP or clone the repository, then open the folder containing `app.py`. On Windows, double-click `Start-AccessAI.cmd` to set up the environment and launch the dashboard. For manual setup, use Python 3.12 and run the following in PowerShell. If you already have a working `venv`, skip the first command.
 
 ```powershell
 python -m venv venv
@@ -21,42 +15,74 @@ python -m venv venv
 .\venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-On Linux use python3 -m venv venv and venv/bin/python instead of the Windows executable. Install the browser and system packages with python -m playwright install --with-deps chromium. ACCESSAI_CHROMIUM can override the browser executable with an absolute path to a compatible Chromium.
+On Linux, use `python3 -m venv venv` and `./venv/bin/python`. Install Chromium and its system dependencies with `./venv/bin/python -m playwright install --with-deps chromium`. The Python dependencies include axe-core.
 
-Choose ShopEasy or Demo and Run accessibility scan. Inspect the four severity categories and open each finding. Check Agent activity, Comparison and Downloads in the sidebar. Count each violated rule once. Node entries can repeat across rules. An incomplete check needs review. A clean scan does not establish WCAG compliance.
+Open the local address printed by Streamlit. Select **Try a sample** to scan the included ShopEasy page immediately. Scanning works without a Gemini API key.
 
-## Implementation
+## Enable AI review and repair
 
-app.py calls scanner.scan for the normalized snapshot and raw axe report. access_results.analyze passes them to workflow.run_workflow for validation, planning and audit. The next button calls workflow.run_repair with the saved state and the same scanner. An error or the retry cap ends the graph. Each scan replaces the previous session results. Activity shows returned logs and local completion times. No live token streaming.
-
-Run python test_setup.py only for an optional paid live model check. main.py is a separate audit-only CLI with simulated default data. Use app.py for the complete workflow.
-
-## URL policy and scope
-Demo and uploads work without an approved site. URL mode defaults to deny. To enable, set the following in PowerShell before starting Streamlit, replacing the example with a host you control or have permission to test.
+Create a private `.env` beside `app.py`. This command preserves any existing configuration.
 
 ```powershell
-$env:ACCESSAI_HOSTS="www.example.org,shop.example.org"
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Only approve trusted exact public hosts. The user must also confirm permission. Direct HTTPS GET only, public IPv4 pinned after DNS lookup, TLS hostname verification, no redirects, credentials, query strings, fragments or nonstandard ports. No proxy or browser fetching. UTF-8 HTML up to 2 MB, identity encoding, overall worker timeout 35 seconds. Use the final URL or upload if unsupported.
+In `.env`, set `GEMINI_API_KEY` to your own key and `GEMINI_MODEL` to a model available to your account. The example uses `gemini-3.5-flash-lite`. Restart Streamlit after changing these settings. For GitHub, include `.env.example` and keep `.env` private.
 
-The browser renders a normalized static snapshot at 1280 × 900. Page scripts, inline handlers, frames and external styles or resources are blocked or stripped. Inline CSS is retained. axe-core runs locally. The scanner checks DOM stability around the scan. Dynamic applications, external styles and interactions may yield different results on the live page. The source shown is the snapshot. Reports can contain sensitive markup.
+## Use the dashboard
 
-## Tests and deployment
-Run from the project root with the environment's Python.
+1. **Scan a page.** Choose **Upload HTML** for a UTF-8 HTML file up to 2 MB, or **Website URL** for an approved HTTPS page. Select **Scan page**. Each finding includes the rule, severity, and affected elements.
+2. **Run AI review.** Gemini receives the goal and rule metadata. The Orchestrator creates a plan, then the Audit Agent explains user impact and suggests repairs for the reported rules.
+3. **Repair and verify.** This action sends the snapshot HTML and findings to Gemini. Use pages you have permission to share. The Repair Agent proposes a document with HTML and embedded CSS changes. The Verification Agent rescans it with axe-core. Choose zero to two additional repair attempts.
+4. **Review the result.** Overview shows **Issues before repair** and **Issues after verification**. Each issue counts one element failing one rule. An after count of **Pending** means a verified result is not yet available. Expand **HTML changes** or **Agent execution log** for details.
+5. **Export.** **Downloads** provides the full audit (`audit.json`), a text summary (`summary.txt`), and the original-format scanner report. After a repair candidate has been scanned, you can also download `repaired.html`. Reports can contain page content.
+
+**Agent activity** shows the plan and returned execution history. **Comparison** shows rule counts, resolved and introduced rule IDs, and a source diff. One element can fail several rules, so the number of affected entries can exceed the number of failed rules.
+
+## Enable website URL input
+
+Before launching Streamlit, set `ACCESSAI_HOSTS` to the exact hostnames you are authorized to audit. For example, replace the placeholder below with your hostname.
+
+```powershell
+$env:ACCESSAI_HOSTS = "www.example.org"
 ```
-python -m unittest discover -s tests -v
-python -m pip check
+
+The user must confirm permission in the dashboard. The fetcher accepts direct HTTPS pages on approved public IPv4 hosts and rejects redirects, credentials, query strings, and fragments. If a page cannot be fetched, upload its HTML instead.
+
+## How the agents work together
+
+```mermaid
+flowchart LR
+    Input[HTML or approved URL] --> Scan[Playwright and axe-core]
+    Scan --> Plan[Orchestrator]
+    Plan --> Audit[Audit Agent]
+    Audit -->|User selects repair| Repair[Repair Agent]
+    Repair --> Verify[Verification Agent]
+    Verify -->|Issues remain and retries available| Repair
+    Verify -->|Finished| Report[Results and downloads]
 ```
-test_app.py uses controlled workflow and network responses. test_real.py runs real Chromium and the axe-core script shipped with axe-playwright-python. No Gemini calls are needed.
 
-Day 3 checklist
-- Use a host with Playwright system dependencies and a browser installed at build time. Run Streamlit on the platform port behind authenticated HTTPS. Keep secrets server-side and outside git. Restrict who can trigger paid AI reviews.
-- Before public deployment isolate workers using a non-root sandbox, deny internal and metadata network routes at the infrastructure layer, limit CPU, memory and concurrency, and configure backend API timeouts. Application filters alone are insufficient for hostile inputs. Keep URL mode off until approved hosts and egress restrictions are tested.
-- Validate with the actual backend, a permitted HTTPS site, keyboard-only navigation, screen reader and mobile widths. Test the deployed build with an expired credential and no internet. Keep Demo available.
-- Do not publish audit reports, credentials or third-party page data. Review generated patches and verify manually before merging.
+`app.py` runs the dashboard. `access_scan.py` creates the static snapshot and raw axe report. `access_results.py` connects the dashboard to the workflow and prepares comparisons and downloads. `workflow.py` defines the LangGraph routes, and `state.py` holds the shared plan, findings, candidates, verification results, and logs. The four agent implementations live in `agents/`.
 
-## ShopEasy integration
-The supplied ShopEasy page is the default fixture. The Field Notes fixture is labelled Demo. Run python scanner.py to regenerate report.json in the original format. Download the original-format report for compatibility or audit.json for the full snapshot. charts.py separates node severity from rule outcomes. Source changes clear stale findings. Sidebar navigation preserves the latest scan. After returning to Overview you may need to select the upload again to start another scan.
+An empty scan skips repair. A candidate with zero reported violations ends the repair loop. If issues remain when retries run out, the app returns the scanned candidate with the fewest newly introduced rules, breaking ties by affected node count. Review it before use because even the best candidate may leave issues unresolved or introduce a regression.
 
-The original npm manifests are retained for reference. No npm install is needed because the Python package supplies axe-core. The archive intentionally omits installed modules, the old report and the local virtual environment. Create a fresh virtual environment. The flat project includes the original agents, state, configuration, tests and workflow.
+## Tests
+
+Run from the project root after installing Chromium.
+
+```powershell
+.\venv\Scripts\python.exe -m unittest discover -s tests -v
+.\venv\Scripts\python.exe -m pip check
+```
+
+The suite covers invalid inputs, API failures, retry limits, report downloads, and the integrated workflow. Browser tests use real Chromium and axe-core. Gemini responses in the automated tests are mocked, so the suite uses no API quota. For an optional live Gemini connection check, run `.\venv\Scripts\python.exe test_setup.py`.
+
+## Scope and deployment
+
+The scanner evaluates a normalized static snapshot at 1280 × 900. Page scripts, frames, and external resources are blocked. Inline styles are retained. Dynamic interactions and external styles can change accessibility on the live site. A zero count means axe reported no violations for that snapshot. Human review is still needed for keyboard behavior, meaningful labels, and WCAG conformance.
+
+For deployment, install the Python dependencies and Playwright's Chromium system dependencies during the build. Start Streamlit on the hosting platform's assigned port. Configure `GEMINI_API_KEY`, `GEMINI_MODEL`, and any approved hosts on the server. For public access, isolate browser workers, restrict network egress, and limit access to quota-consuming AI actions.
+
+## Team and AI assistance
+
+Member 1 developed the Gemini agents, shared state, LangGraph workflow, retries, and backend tests. Member 2 developed the Streamlit dashboard, scanner, and reporting interface. Both members worked on integration and verification. OpenAI Codex assisted with implementation, debugging, testing, and documentation.
